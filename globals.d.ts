@@ -23,7 +23,7 @@ declare global {
     type CodingContractObject = NSD.CodingContractObject
 
     type Multipliers = NSD.Multipliers;
-    type BitNodeMultipliers = NSD.BitNodeMultipliers
+    type BitNodeMultipliers = NSD.BitNodeMultipliers & {DarknetLabyrinthRewardsTheRedPill: number, DarknetMoneyMultiplier: number}
     type ResetInfo = NSD.ResetInfo;
 
 

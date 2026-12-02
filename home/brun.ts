@@ -12,7 +12,7 @@ type BlackOp = {
 
 
 const SETTINGS = "/data/bladeburner.txt"
-const PRIORITYSKILLS: BladeburnerSkillName[] = ["Overclock", "Blade's Intuition", "Digital Observer", "Short-Circuit"];
+const PRIORITYSKILLS: BladeburnerSkillName[] = ["Overclock", "Digital Observer", "Blade's Intuition", "Short-Circuit"];
 const NONPRIOSKILLS: BladeburnerSkillName[] = ["Cloak", "Reaper", "Reaper", "Cyber's Edge"];
 
 export async function main(ns: NS) {
