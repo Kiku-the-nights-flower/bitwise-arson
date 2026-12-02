@@ -18,22 +18,23 @@ export async function main(ns: NS) {
     if (DEBUG) {
         debugmoney = (Math.floor(ns.hacknet.numHashes()) / 4) * 1000000
     } else {
-        while (ns.hacknet.spendHashes("Sell for Money"));
+        while (ns.hacknet.spendHashes("Sell for Money")) ;
     }
 
     const CURRENT_BITNODE = ns.getResetInfo().currentNode;
     const NODE_MULTIS = await fetchFunction<BitNodeMultipliers>(ns, "getBitNodeMultipliers");
     const OWNED_AUGS = new Set(await fetchFunction<string[]>(ns, "singularity.getOwnedAugmentations", [true]))
     let PLAYER = await fetchFunction<Player>(ns, "getPlayer");
-    const JOINED_FACTIONS = PLAYER.factions.filter(fac => fac != ns.enums.FactionName.Bladeburners || DO_BLADERUNNER).sort((facA, facB) => ns.singularity.getFactionRep(facB) - ns.singularity.getFactionRep(facA));
+    const JOINED_FACTIONS = PLAYER.factions.sort((facA, facB) => ns.singularity.getFactionRep(facB) - ns.singularity.getFactionRep(facA));
     const DESIRED_SKILLS = determineAugPriorities();
+    const SKILL_FILTER = DESIRED_SKILLS.flat()
     let MONEY = PLAYER.money;
     PLAYER.money += debugmoney;
     //fetch all augmentations from joined factions
     const availableAugmentations = new Set<string>;
     for (const f of JOINED_FACTIONS) {
         (await fetchFunction<string[]>(ns, "singularity.getAugmentationsFromFaction", [f])).forEach(aug => {
-            if (!OWNED_AUGS.has(aug))
+            if (!OWNED_AUGS.has(aug) && aug !== NEUROFLUX)
                 availableAugmentations.add(aug);
         })
     }
@@ -43,7 +44,22 @@ export async function main(ns: NS) {
     const augmentationsByPurchaseOrder = (await convertNames(Array.from(availableAugmentations)))
         .sort((a, b) => {
             //sort by price, reputation and then by priority
-            return (b.price - a.price) || (b.rep - a.rep) || (b.isPriority - a.isPriority)
+            const aaimUsefulness = a.usefulness[DESIRED_SKILLS[0][0]]
+            const baimUsefulness = b.usefulness[DESIRED_SKILLS[0][0]]
+
+            let moneymaking = 0;
+            for (let i = 0; i < DESIRED_SKILLS[1].length; i++) {
+                moneymaking = b.usefulness[DESIRED_SKILLS[1][i]] - a.usefulness[DESIRED_SKILLS[1][i]]
+                if (moneymaking != 0)
+                    break;
+            }
+
+            return (b.isPriority - a.isPriority) ||
+
+                (baimUsefulness - aaimUsefulness) ||
+                (moneymaking) ||
+                (b.price - a.price) ||
+                (b.rep - a.rep);
         })
     for (let i = 0; i < augmentationsByPurchaseOrder.length; i++) {
         const prereqs = augmentationsByPurchaseOrder[i].prerequisites;
@@ -56,8 +72,13 @@ export async function main(ns: NS) {
         }
     }
     ns.print("Determining final aug order")
-    const finalAugmentationOrder = await filterUnpurchasable(augmentationsByPurchaseOrder)
-
+    const finalAugmentationOrder = (await filterUnpurchasable(augmentationsByPurchaseOrder)).filter(a => {
+        for (const stat of SKILL_FILTER) {
+            if (a.usefulness[stat] !== 1)
+                return true;
+        }
+        return false;
+    })
     if (flags.has("debug")) {
         PLAYER = ns.getPlayer()
         for (const aug of finalAugmentationOrder) {
@@ -125,13 +146,6 @@ export async function main(ns: NS) {
      * add ram dodging, this script eats crazy amount of ram
      */
 
-
-
-
-
-
-
-
     async function filterUnpurchasable(augs: Augmentation[]) {
         const result: Augmentation[] = []
         for (const aug of augs) {
@@ -153,6 +167,7 @@ export async function main(ns: NS) {
         const price = await fetchFunction<number>(ns, "singularity.getAugmentationPrice", [augName])
         const rep = await fetchFunction<number>(ns, "singularity.getAugmentationRepReq", [augName])
         const req = await fetchFunction<string[]>(ns, "singularity.getAugmentationPrereq", [augName])
+        const multis = await fetchFunction<Multipliers>(ns, "singularity.getAugmentationStats", [augName])
         let sell = await fetchFunction<FactionName[]>(ns, "singularity.getAugmentationFactions", [augName]);
         sell.sort((a, b) => ns.singularity.getFactionRep(b) - ns.singularity.getFactionRep(a))
         return new Augmentation(
@@ -160,28 +175,39 @@ export async function main(ns: NS) {
             price,
             rep,
             req,
-            sell
+            sell,
+            multis
         )
     }
 
-    //TODO apparently bitnode 8 has some weird requirements, let me force myself to update this with Error
-    function determineAugPriorities(): Set<string> {
-        if (CURRENT_BITNODE == 8)
-            throw new Error("Update the determineAugPriorities");
-        let priorities = new Set<string>;
-        const takeAny = (CURRENT_BITNODE == 6 || CURRENT_BITNODE == 7) || (OWNED_AUGS.size > 40)
-        if (takeAny) {
-            priorities.add("*")
-            return priorities;
-        }
-        const hackMultis = ['hacking', 'hacking_speed', 'hacking_grow', 'hacking_chance', 'hacking_exp']
-        const repMultis = ['faction_rep', 'company_rep', 'charisma'];
-        const other = ['hacknet', 'crime_money']
-        priorities = new Set([...hackMultis, ...repMultis]);
+    //[hacking, combat, hacknet, charisma/faction, money, bladeburner]
+    //one number for endgame goal, second for money making
+    function determineAugPriorities(): [number[], number[]] {
+        //inverting values that are undesirable when higher
+        const COMBAT_STATS = new Set(["AgilityLevelMultiplier", "DexterityLevelMultiplier", "DefenseLevelMultiplier", "StrengthLevelMultiplier"]);
+        const avgCombat = Object.entries(NODE_MULTIS).filter(e => COMBAT_STATS.has(e[0])).reduce((s, v) => v[1] + s, 0) / 4;
 
-        if (priorities.size === 0)
-            throw new Error("Augmentation priorities unknown, this should not happen.")
-        return priorities;
+        const hacking = NODE_MULTIS.HackingLevelMultiplier * NODE_MULTIS.HackExpGain * (1/NODE_MULTIS.WorldDaemonDifficulty);
+        const bladeburner = NODE_MULTIS.BladeburnerRank * (1/NODE_MULTIS.BladeburnerSkillCost) * avgCombat * (NODE_MULTIS.WorldDaemonDifficulty/1.5);
+        const darknet = NODE_MULTIS.DarknetLabyrinthRewardsTheRedPill * NODE_MULTIS.CharismaLevelMultiplier;
+        const aim: number[] = [
+            [hacking,[0]],
+            [bladeburner,[5,1]],
+            [darknet,[3]]
+        ].sort((a,b) => b[0] - a[0])[0]![1];
+
+        const ramfarm = NODE_MULTIS.CloudServerLimit * NODE_MULTIS.CloudServerMaxRam;
+
+        const servermoney = 1.5 * NODE_MULTIS.ScriptHackMoneyGain * NODE_MULTIS.ServerMaxMoney * ramfarm;
+        const darknetmoney = NODE_MULTIS.DarknetMoneyMultiplier * NODE_MULTIS.CharismaLevelMultiplier;
+        const hacknet = NODE_MULTIS.HacknetNodeMoney * 0.4 //nerfing this as we do not have manager yet TODO
+        const moneymakers: number[] = [
+            [servermoney,[0]],
+            [darknetmoney,[3]],
+            [hacknet, [2]]
+        ].sort((a,b) => b[0] - a[0]).flatMap(a => a[1]);
+
+        return [aim, moneymakers]
     }
 
     // @returns true if all prerequisites have been met
@@ -202,12 +228,11 @@ export async function main(ns: NS) {
     async function buyNeuroFlux() {
         let mostProgressedFaction = Object.values(ns.enums.FactionName)
             .filter(s => s !== ns.enums.FactionName.ShadowsOfAnarchy && s !== ns.enums.FactionName.Bladeburners).sort(
-            (fa, fb) => ns.singularity.getFactionRep(fb) - ns.singularity.getFactionRep(fa)
-        )[0] as FactionName
-        console.log("Progressed faction: ", mostProgressedFaction)
+                (fa, fb) => ns.singularity.getFactionRep(fb) - ns.singularity.getFactionRep(fa)
+            )[0] as FactionName
         while (true) {
             if (!(await fetchFunction(ns, "singularity.purchaseAugmentation", [mostProgressedFaction, NEUROFLUX]))) {
-                const favorSeller =  await (await convertName(NEUROFLUX)).isPurchasableThroughDonation(ns, PLAYER, OWNED_AUGS, NODE_MULTIS);
+                const favorSeller = await (await convertName(NEUROFLUX)).isPurchasableThroughDonation(ns, PLAYER, OWNED_AUGS, NODE_MULTIS);
                 if (!favorSeller)
                     break;
                 if (!(await fetchFunction<boolean>(ns, "singularity.donateToFaction", [favorSeller.name, favorSeller.donation]))) {
@@ -228,13 +253,34 @@ class Augmentation {
     rep: number;
     prerequisites: string[];
     sellers: FactionName[];
+    multis: Multipliers;
+    /**
+     * An array containing the calculated usefulness for a task
+     * @remarks [hacking, combat, hacknet, charisma/faction, money, bladeburner]
+     * */
+    usefulness: [number, number, number, number, number, number]
 
-    constructor(name: string, price: number, rep: number, prereq: string[], sellers: FactionName[]) {
+    #hacking: (keyof Multipliers)[] = ["hacking_chance", "hacking_speed", "hacking_money", "hacking_grow", "hacking", "hacking_exp"]
+    #combat: (keyof Multipliers)[] = ["strength", "strength_exp", "defense", "defense_exp", "dexterity", "dexterity_exp", "agility", "agility_exp"]
+    #hacknet: (keyof Multipliers)[] = ["hacknet_node_purchase_cost", "hacknet_node_ram_cost", "hacknet_node_core_cost", "hacknet_node_level_cost"]
+    #charrep: (keyof Multipliers)[] = ["charisma", "charisma_exp", "company_rep", "faction_rep"]
+    #money: (keyof Multipliers)[] = ["work_money", "crime_money", "dnet_money", "hacknet_node_money"]
+    #bladeburn: (keyof Multipliers)[] = ["bladeburner_stamina_gain", "bladeburner_analysis", "bladeburner_max_stamina", "bladeburner_success_chance"]
+
+    constructor(name: string, price: number, rep: number, prereq: string[], sellers: FactionName[], mult: Multipliers) {
         this.name = name;
         this.price = price;
         this.rep = rep;
         this.sellers = sellers;
         this.prerequisites = prereq;
+        this.multis = mult;
+        const hacking = this.calcUsefulness(this.#hacking)
+        const combat = this.calcUsefulness(this.#combat)
+        const hacknet = this.calcUsefulness(this.#hacknet)
+        const charep = this.calcUsefulness(this.#charrep)
+        const money = this.calcUsefulness(this.#money)
+        const bladeburner = this.calcUsefulness(this.#bladeburn)
+        this.usefulness = [hacking, combat, hacknet, charep, money, bladeburner]
     }
 
     //used for sorting
@@ -247,14 +293,6 @@ class Augmentation {
         return 0;
     };
 
-    get type() {
-
-
-
-
-    }
-
-    //passing in player so that we can simulate money spending even though it is accessible thorugh the ns interface
     //returns name of the best seller or null if it not purchasable
     isPurchasable(ns: NS, player: Player, ownedAugs: Set<string>): FactionName | null {
         //possibly overkill whatev
@@ -268,9 +306,10 @@ class Augmentation {
             if (player.money >= this.price && (ns.singularity.getFactionRep(seller) >= this.rep))
                 return seller;
         }
-        console.log("Seller not found", this)
         return null;
     }
+
+    //passing in player so that we can simulate money spending even though it is accessible thorugh the ns interface
 
     async isPurchasableThroughDonation(ns: NS, player: Player, ownedAugs: Set<string>, nodeMutlis: BitNodeMultipliers): Promise<{
         name: FactionName,
@@ -307,6 +346,15 @@ class Augmentation {
                 return false;
         }
         return true;
+    }
+
+    private calcUsefulness(validMultis: (keyof Multipliers)[]) {
+        const applicableKeys = Array.from(new Set(Object.keys(this.multis)).intersection(new Set(validMultis)))
+        let usefulness = 0
+        for (const key of applicableKeys) {
+            usefulness += this.multis[key]
+        }
+        return usefulness / applicableKeys.length;
     }
 }
 
