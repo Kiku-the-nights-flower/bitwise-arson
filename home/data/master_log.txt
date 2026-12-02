@@ -1,0 +1,256 @@
+Calculating work targeting computek
+Ram needed: 7.54TB
+Threads calculated: {"hck":2359,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+home:
+Free RAM: 985.05GB
+Calculated work: {"hck":579,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 984.30GB
+
+Remaining RAM to be allocated: 6.55TB
+Remaining threads: {"hck":1780,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+n00dles:
+Free RAM: 4.00GB
+Calculated work: {"hck":2,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 3.40GB
+
+Remaining RAM to be allocated: 6.55TB
+Remaining threads: {"hck":1778,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+foodnstuff:
+Free RAM: 16.00GB
+Calculated work: {"hck":9,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 15.30GB
+
+Remaining RAM to be allocated: 6.53TB
+Remaining threads: {"hck":1769,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+CSEC:
+Free RAM: 8.00GB
+Calculated work: {"hck":4,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 6.80GB
+
+Remaining RAM to be allocated: 6.53TB
+Remaining threads: {"hck":1765,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+sigma-cosmetics:
+Free RAM: 16.00GB
+Calculated work: {"hck":9,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 15.30GB
+
+Remaining RAM to be allocated: 6.51TB
+Remaining threads: {"hck":1756,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+joesguns:
+Free RAM: 16.00GB
+Calculated work: {"hck":9,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 15.30GB
+
+Remaining RAM to be allocated: 6.50TB
+Remaining threads: {"hck":1747,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+hong-fang-tea:
+Free RAM: 16.00GB
+Calculated work: {"hck":9,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 15.30GB
+
+Remaining RAM to be allocated: 6.48TB
+Remaining threads: {"hck":1738,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+nectar-net:
+Free RAM: 16.00GB
+Calculated work: {"hck":9,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 15.30GB
+
+Remaining RAM to be allocated: 6.47TB
+Remaining threads: {"hck":1729,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+silver-helix:
+Free RAM: 64.00GB
+Calculated work: {"hck":37,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 62.90GB
+
+Remaining RAM to be allocated: 6.40TB
+Remaining threads: {"hck":1692,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+computek:
+Free RAM: 0.00GB
+Calculated work: {"hck":0,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 0.00GB
+
+Remaining RAM to be allocated: 6.40TB
+Remaining threads: {"hck":1692,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+netlink:
+Free RAM: 128.00GB
+Calculated work: {"hck":75,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 127.50GB
+
+Remaining RAM to be allocated: 6.28TB
+Remaining threads: {"hck":1617,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+harakiri-sushi:
+Free RAM: 16.00GB
+Calculated work: {"hck":9,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 15.30GB
+
+Remaining RAM to be allocated: 6.26TB
+Remaining threads: {"hck":1608,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+max-hardware:
+Free RAM: 32.00GB
+Calculated work: {"hck":18,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 30.60GB
+
+Remaining RAM to be allocated: 6.23TB
+Remaining threads: {"hck":1590,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+phantasy:
+Free RAM: 32.00GB
+Calculated work: {"hck":18,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 30.60GB
+
+Remaining RAM to be allocated: 6.20TB
+Remaining threads: {"hck":1572,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+avmnite-02h:
+Free RAM: 32.00GB
+Calculated work: {"hck":18,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 30.60GB
+
+Remaining RAM to be allocated: 6.17TB
+Remaining threads: {"hck":1554,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+rothman-uni:
+Free RAM: 64.00GB
+Calculated work: {"hck":37,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 62.90GB
+
+Remaining RAM to be allocated: 6.11TB
+Remaining threads: {"hck":1517,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+omega-net:
+Free RAM: 32.00GB
+Calculated work: {"hck":18,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 30.60GB
+
+Remaining RAM to be allocated: 6.07TB
+Remaining threads: {"hck":1499,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+iron-gym:
+Free RAM: 32.00GB
+Calculated work: {"hck":18,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 30.60GB
+
+Remaining RAM to be allocated: 6.04TB
+Remaining threads: {"hck":1481,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+zer0:
+Free RAM: 32.00GB
+Calculated work: {"hck":18,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 30.60GB
+
+Remaining RAM to be allocated: 6.01TB
+Remaining threads: {"hck":1463,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+neo-net:
+Free RAM: 32.00GB
+Calculated work: {"hck":18,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 30.60GB
+
+Remaining RAM to be allocated: 5.98TB
+Remaining threads: {"hck":1445,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+the-hub:
+Free RAM: 64.00GB
+Calculated work: {"hck":37,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 62.90GB
+
+Remaining RAM to be allocated: 5.92TB
+Remaining threads: {"hck":1408,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+I.I.I.I:
+Free RAM: 128.00GB
+Calculated work: {"hck":75,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 127.50GB
+
+Remaining RAM to be allocated: 5.79TB
+Remaining threads: {"hck":1333,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+millenium-fitness:
+Free RAM: 64.00GB
+Calculated work: {"hck":37,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 62.90GB
+
+Remaining RAM to be allocated: 5.73TB
+Remaining threads: {"hck":1296,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+johnson-ortho:
+Free RAM: 0.00GB
+Calculated work: {"hck":0,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 0.00GB
+
+Remaining RAM to be allocated: 5.73TB
+Remaining threads: {"hck":1296,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+crush-fitness:
+Free RAM: 0.00GB
+Calculated work: {"hck":0,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 0.00GB
+
+Remaining RAM to be allocated: 5.73TB
+Remaining threads: {"hck":1296,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+summit-uni:
+Free RAM: 16.00GB
+Calculated work: {"hck":9,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 15.30GB
+
+Remaining RAM to be allocated: 5.71TB
+Remaining threads: {"hck":1287,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+catalyst:
+Free RAM: 16.00GB
+Calculated work: {"hck":9,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 15.30GB
+
+Remaining RAM to be allocated: 5.70TB
+Remaining threads: {"hck":1278,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+farm-1:
+Free RAM: 1.02TB
+Calculated work: {"hck":602,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 1.02TB
+
+Remaining RAM to be allocated: 4.68TB
+Remaining threads: {"hck":676,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+farm-2:
+Free RAM: 1.02TB
+Calculated work: {"hck":602,"grw":0,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 1.02TB
+
+Remaining RAM to be allocated: 3.65TB
+Remaining threads: {"hck":74,"grw":1777,"hckwkn":95,"grwwkn":143}
+
+farm-3:
+Free RAM: 1.02TB
+Calculated work: {"hck":74,"grw":513,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 1.02TB
+
+Remaining RAM to be allocated: 2.63TB
+Remaining threads: {"hck":0,"grw":1264,"hckwkn":95,"grwwkn":143}
+
+farm-4:
+Free RAM: 1.02TB
+Calculated work: {"hck":0,"grw":585,"hckwkn":0,"grwwkn":0}
+Projected RAM usage: 1.02TB
+
+Remaining RAM to be allocated: 1.60TB
+Remaining threads: {"hck":0,"grw":679,"hckwkn":95,"grwwkn":143}
+
+farm-5:
+Free RAM: 4.10TB
+Calculated work: {"hck":0,"grw":679,"hckwkn":95,"grwwkn":143}
+Projected RAM usage: 1.60TB
