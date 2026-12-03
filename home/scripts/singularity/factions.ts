@@ -6,6 +6,7 @@ export async function main(ns: NS) {
     ns.disableLog("sleep");
     const augs = await getOwnedAugs();
     const corporations = new Map<string, string>([
+        ["Bachman & Associates", "b-and-a"],
         ["ECorp", "ecorp"],
         ["MegaCorp", "megacorp"],
         ["KuaiGong International", "kuai-gong"],
@@ -13,7 +14,6 @@ export async function main(ns: NS) {
         ["NWO", "nwo"],
         ["Blade Industries", "blade"],
         ["OmniTek Incorporated", "omnitek"],
-        ["Bachman & Associates", "b-and-a"],
         ["Clarke Incorporated", "clarkinc"],
         ["Fulcrum Technologies", "fulcrumtech"]
     ])
@@ -48,6 +48,7 @@ export async function main(ns: NS) {
         await startWork(corporation, false);
         let checkforPromotion = true;
         let timeout = setInterval(() => checkforPromotion = true, 5*1000*60)
+
         ns.atExit(() => {
             clearTimeout(timeout)
         })
@@ -61,7 +62,7 @@ export async function main(ns: NS) {
 
             if (companyRep >= 300000) {
                 await waitForRun(ns, "/scripts/singularity/backdoor.ts", undefined, corporations.get(corporation)!)
-                await ns.sleep(100);
+                await ns.asleep(100);
                 await acceptInvitations();
                 return;
             }
@@ -73,7 +74,7 @@ export async function main(ns: NS) {
                 checkforPromotion = false;
             }
 
-            await ns.sleep(1000);
+            await ns.asleep(1000);
         }
 
     }

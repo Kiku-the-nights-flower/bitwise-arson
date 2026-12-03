@@ -1,90 +1,152 @@
-type DarknetResponse = DarknetResult & {data?: any} & {password: string}
-type DarknetCracker = (hostname: string, details: DarknetServerDetails) => Promise<DarknetResponse | null>
-
-type CacheReward = CacheResult
-    & {dataFilePaths?: string[]}
-    & {stockSymbol?: string; stockShares?: number}
-    & {contractFilePaths?: string[]}
-    & {programName?: string}
-    & {wseAccount?: boolean; tixApiAccess?: boolean; fourSigmaData?: boolean}
-    & {augmentationName?: boolean}
-    & {money?: number}
-
-type LabRadarResponse = {success: boolean, message: string}
-
-const DARKNET_REPORTING_CHANNEL = 1;
-const DARKNET_VERSIONING_CHANNEL = 3;
-const DARKNET_REQUEST_CHANNEL = 2;
-
-const SERVER_MOVED = 351;
-const WORM_SCRIPT_NAME = "/scripts/darknet/worm.ts"
-const TROJAN_SCRIPT_NAME = "/scripts/darknet/trojan.ts"
-const STASIS_SCRIPT_NAME = "/scripts/darknet/stasis.ts"
+import {
+    DARKNET_REPORTING_CHANNEL,
+    DARKNET_VERSIONING_CHANNEL,
+    DnetMessageFactory, FILES,
+    FISHMAN_PRICE,
+    LIBER_SCRIPT_NAME,
+    LIBERATOR_PRICE, PHISH_SCRIPT_NAME,
+    TROJAN_PRICE, TROJAN_SCRIPT_NAME,
+    WORM_PRICE, WORM_SCRIPT_NAME
+} from "./darknet_lib";
+import {freeRam, registerListener, waitForExecute} from "../library";
 
 export async function main(ns: NS) {
-    const CURRENT_HOSTNAME = ns.getHostname();
+    ns.ramOverride(4.75);
+    if (ns.args.length < 1)
+        throw SyntaxError("Trojan received no args")
+    const CURRENT_HOSTNAME = ns.args[0]!.toString();
+    let CURRENT_DETAILS = ns.dnet.getServerDetails();
+    const abortController = new AbortController();
+    const postman = new DnetMessageFactory();
+    let availableRam = freeRam(ns, CURRENT_HOSTNAME);
 
-    extractData();
-    openCaches();
+    let runningCracks = new Map<string, number>()
+    let PASSWORDS = new Map<string, string>();
+    let runningFish: number[] = [];
 
-    const labRadarResponse: LabRadarResponse = await ns.dnet.labreport()
-    if (labRadarResponse.success) {
-        ns.scp(STASIS_SCRIPT_NAME, CURRENT_HOSTNAME, "home");
-        ns.writePort(1, `[LAB_FOUND]§${CURRENT_HOSTNAME}`)
-        ns.killall(undefined, true);
-        ns.spawn(STASIS_SCRIPT_NAME, {spawnDelay: 100});
-    } else
-        ns.spawn(WORM_SCRIPT_NAME, {spawnDelay: 100})
+    ns.atExit(() => {
+        abortController.abort("exit");
+    })
 
-
-    function openCaches() {
-        const files = ns.ls(CURRENT_HOSTNAME);
-        for (const file of files) {
-            if (file.includes(".cache")) {
-                const reward = ns.dnet.openCache(file)
-                handleCacheReward(reward);
-            }
-        }
+    if (CURRENT_DETAILS.blockedRam > 0) {
+        await waitForExecute(ns, LIBER_SCRIPT_NAME, CURRENT_HOSTNAME, Math.floor(availableRam / LIBERATOR_PRICE), CURRENT_HOSTNAME)
     }
 
-    function handleCacheReward(cache: CacheReward) {
-        switch (true) {
-            case "dataFilePaths" in cache:
-                for (const file of cache.dataFilePaths) {
-                    const newFilename = `/data/darknet/${file.replace(".lit",".txt")}`;
-                    const contents = ns.read(file)
-                    ns.write(newFilename, contents, "w")
-                    ns.scp(newFilename, "home")
-                    ns.rm(newFilename);
-                    ns.rm(file);
+    updatePasswords(ns.port.peek(DARKNET_VERSIONING_CHANNEL));
+    registerListener(ns, DARKNET_VERSIONING_CHANNEL, (data) => updatePasswords(data), abortController.signal, true)
+
+    while (true) {
+        availableRam = freeRam(ns, CURRENT_HOSTNAME);
+        // update running cracks
+        const tempCracks = []
+        for (let crack of runningCracks) {
+            if (ns.isRunning(crack[1], CURRENT_HOSTNAME))
+                tempCracks.push(crack);
+        }
+        runningCracks = new Map(tempCracks);
+
+        //scan network for neighbors that aren't part of the swarm
+        const neighbors = ns.dnet.probe();
+        for (const neighbor of neighbors) {
+            availableRam = freeRam(ns, CURRENT_HOSTNAME);
+            const details = ns.dnet.getServerDetails(neighbor);
+
+            if (details.hasSession) {
+                if (!ns.isRunning(TROJAN_SCRIPT_NAME, neighbor, neighbor)) {
+                    if (freeRam(ns, neighbor) >= (TROJAN_PRICE + LIBERATOR_PRICE))
+                        spread(neighbor);
+                    else if (details.blockedRam !== 0) {
+                        tryRunScript(LIBERATOR_PRICE, () => {
+                            return ns.exec(LIBER_SCRIPT_NAME, CURRENT_HOSTNAME, undefined, neighbor);
+                        })
+                    }
                 }
-                return;
+                continue;
+            }
 
-            case "stockSymbol" in cache:
-                return;
-            case "contractFilePaths" in cache:
-                return;
+            if (PASSWORDS.has(neighbor)) {
+                if (!ns.dnet.connectToSession(neighbor, PASSWORDS.get(neighbor)!).success)
+                    invalidatePassword(neighbor)
+                else
+                    continue;
+            }
 
-            case "programName" in cache:
-            case "wseAccount" in cache || "tixApiAccess" in cache || "fourSigmaData" in cache:
-            case "augmentationName" in cache:
-            case "money" in cache:
-                return;
+            //crack is taking longer than one run, usually searches like Factori-0s
+            if (runningCracks.has(neighbor))
+                continue;
+            tryRunScript(WORM_PRICE, () => {
+                const crackpid = ns.exec(WORM_SCRIPT_NAME, CURRENT_HOSTNAME, undefined, JSON.stringify({
+                    hostname: neighbor,
+                    type: details.modelId,
+                    ptype: details.passwordFormat,
+                    plen: details.passwordLength,
+                    hint: details.passwordHint,
+                    data: details.data
+                }))
+                if (crackpid) {
+                    runningCracks.set(neighbor, crackpid)
+                }
+                return crackpid;
+            })
         }
+
+        const caches = ns.ls(CURRENT_HOSTNAME, ".cache")
+        for (const c of caches) {
+            tryDodge("dnet.openCache", [c])
+            await ns.asleep(50);
+        }
+
+        availableRam = freeRam(ns, CURRENT_HOSTNAME);
+        const possibleFishes = Math.floor(availableRam / FISHMAN_PRICE);
+        for (let i = 0; i < possibleFishes; i++) {
+            const pid = ns.exec(PHISH_SCRIPT_NAME, CURRENT_HOSTNAME)
+            if (pid === 0) {
+                break;
+            }
+            runningFish.push(pid);
+        }
+
+        await ns.dnet.nextMutation()
     }
 
-    function extractData() {
-        const files = ns.ls(CURRENT_HOSTNAME).filter(s => s.includes(".lit") || s.includes(".msg") || s.includes(".txt"));
-        for (const f of files) {
-            const raw = ns.read(f);
-            const filename = `/data/darknet/${f.split(".")[0] + ".txt"}`;
-            ns.write(filename, raw, "w");
-            ns.scp(filename, "home");
-            ns.rm(f);
-            ns.rm(filename);
+
+    function tryRunScript(price: number, spawner: () => number | null) {
+        let availableRam = freeRam(ns, CURRENT_HOSTNAME)
+        if (availableRam < price) {
+            const freeableRAM = runningFish.length * FISHMAN_PRICE
+            const neededRam = price - availableRam;
+            if (freeableRAM < neededRam)
+                return 0;
+            ns.kill(runningFish.shift()!);
         }
+        return spawner();
+    }
+
+    function tryDodge(name: string, args?: any[] ) {
+        const price = 1.6 + ns.getFunctionRamCost(name);
+        tryRunScript(price, () => {
+            if (args)
+               return ns.exec("/scripts/special/dodge.ts", CURRENT_HOSTNAME, undefined, name, JSON.stringify(args))
+            else
+                return ns.exec("/scripts/special/dodge.ts", CURRENT_HOSTNAME, undefined, name)
+        })
+    }
+
+    function updatePasswords(data: string) {
+        if (!data || data === "NULL PORT DATA")
+            return;
+        PASSWORDS = new Map<string, string>(JSON.parse(data))
+        console.log(`Trojan at ${CURRENT_HOSTNAME} received new passwords`, PASSWORDS);
+    }
+
+    function invalidatePassword(host: string) {
+        PASSWORDS.delete(host);
+        ns.port.write(DARKNET_REPORTING_CHANNEL, postman.invalidateMessage(host))
+    }
+
+    function spread(host: string) {
+        ns.scp(FILES, host, "home");
+        ns.exec(TROJAN_SCRIPT_NAME, host, undefined, host)
+        console.log(`Trojan at ${CURRENT_HOSTNAME} is spreading to ${host}`);
     }
 }
-
-
-

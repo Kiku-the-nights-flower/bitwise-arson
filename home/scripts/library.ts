@@ -13,23 +13,61 @@ export async function fetchFunction<T = any>(ns: NS, functionName: string, args?
     else
         childPid = ns.run("/scripts/special/dodge.ts", {temporary: true}, functionName);
 
-    await ns.nextPortWrite(childPid);
-    const data = ns.readPort(childPid);
+    await ns.port.nextWrite(childPid);
+    const data = ns.port.read(childPid);
+    return data as T;
+}
+
+export async function fetchExec<T>(ns: NS, functionName: string, host: string, args?: any[]) {
+    const price = ns.getFunctionRamCost(functionName);
+    const replacer = (key, value: any) =>
+        typeof value === "bigint" ? value.toString() : value;
+
+    while (freeRam(ns, "home", true) < price) {
+        await ns.asleep(50);
+    }
+
+    let childPid;
+    if (args)
+        childPid = ns.exec("/scripts/special/dodge.ts", host, {temporary: true}, functionName, JSON.stringify(args, replacer));
+    else
+        childPid = ns.exec("/scripts/special/dodge.ts", host, {temporary: true}, functionName);
+
+    await ns.port.nextWrite(childPid);
+    const data = ns.port.read(childPid);
     return data as T;
 }
 
 // AbortSignal is procured from AbortController.signal; which is then used to abort
-async function registerListener(ns: NS, port: number, handler: (_: any) => void, sig: AbortSignal, peek: boolean): Promise<void> {
+export async function registerListener(ns: NS, port: number, handler: (_: any) => void, sig: AbortSignal, peek: boolean): Promise<void> {
     try {
         while (!sig.aborted) {
             await ns.port.nextWrite(port)
-            handler(peek ? ns.port.read(port) : ns.port.peek(port))
+            if (peek)
+                handler(ns.port.peek(port))
+            else
+                while (!ns.port.isEmpty(port))
+                    handler(ns.port.read(port))
         }
     } catch (err) {
         // @ts-ignore
         if (err.name !== "AbortError")
             console.log(err)
     }
+    return Promise.resolve()
+}
+
+/**
+ * @param ns
+ * @param number - request to increase by this number
+ * */
+export async function requestRamChange(ns:NS, number: number) {
+    const hostname = ns.getHostname();
+    const currentPrice = ns.ramOverride();
+    while (freeRam(ns, hostname, true) < (currentPrice + number)) {
+        await ns.asleep(50);
+    }
+    ns.ramOverride(currentPrice + number);
 }
 
 export function formatObj(obj: object) {
@@ -231,7 +269,7 @@ export async function waitForExecute(ns: NS, script: string, target: string, thr
     while (true) {
         if (!ns.isRunning(pid))
             break
-        await ns.sleep(500);
+        await ns.asleep(500);
     }
 }
 
