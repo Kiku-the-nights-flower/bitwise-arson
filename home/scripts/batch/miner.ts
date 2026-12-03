@@ -4,7 +4,6 @@ export async function main(ns: NS) {
     const delay = ns.args.at(1) ? parseInt(ns.args[1].toString()) : undefined;
     const batchID = ns.args.at(2)?.valueOf() ?? -1
     const amount = await ns.hack(target, {additionalMsec: delay});
-    console.info(`${getTimestamp(true)} - BATCH ${batchID} - Stole ${ns.format.number(amount)} from ${target}`)
 }
 
 function getTimestamp(showMilisecond?: boolean) {
