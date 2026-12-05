@@ -1,6 +1,4 @@
-import {requestRamChange} from "../library";
-
-export type DarknetResponse = DarknetResult & {data?: any} & {password: string}
+export type DarknetResponse = DarknetResult & { data?: any } & { password: string }
 export type DarknetCracker = (hostname: string, details: DarknetServerDetails) => Promise<DarknetResponse | null>
 export type DarknetCrackerV2 = () => Promise<DarknetResponse | null>
 export type HeartbleedJsonType = {
@@ -47,15 +45,18 @@ export const TROJAN_SCRIPT_NAME = "/scripts/darknet/trojan.ts"
 export const STASIS_SCRIPT_NAME = "/scripts/darknet/stasis.ts"
 export const PHISH_SCRIPT_NAME = "/scripts/darknet/fisherman.ts"
 export const LIBER_SCRIPT_NAME = "/scripts/darknet/liberator.ts"
+export const LABMASTER_NAME = "/scripts/darknet/labmaster.tsx"
 
 export const FILES = [
     LIBER_SCRIPT_NAME,
-    "/scripts/darknet/fisherman.ts",
+    PHISH_SCRIPT_NAME,
     "/scripts/darknet/darknet_lib.ts",
-    "/scripts/darknet/trojan.ts",
-    "/scripts/darknet/worm.ts",
+    TROJAN_SCRIPT_NAME,
+    WORM_SCRIPT_NAME,
+    STASIS_SCRIPT_NAME,
     "/scripts/library.ts",
-    "/scripts/special/dodge.ts"
+    "/scripts/special/dodge.ts",
+    LABMASTER_NAME,
 ];
 
 export const TROJAN_PRICE = 4.75;
@@ -68,15 +69,8 @@ export class ServerCracker {
     ns: NS;
     sigterm: AbortSignal;
     target: DarknetTarget;
-
-    constructor(n: NS, t: DarknetTarget, sig: AbortSignal) {
-        this.ns = n;
-        this.sigterm = sig;
-        this.target = t;
-    }
-
     private modelMap = new Map<string, DarknetCrackerV2>([
-        ["ZeroLogon", () => this.authenticate( "")],
+        ["ZeroLogon", () => this.authenticate("")],
         ["CloudBlare(tm)", () => this.authenticate(this.extractNumerals(this.target.data))],
         ["FreshInstall_1.0", () => this.authenticate(this.defaultPassword())],
         ["DeskMemo_3.1", () => this.authenticate(this.extractNumerals(this.target.hint))],
@@ -85,23 +79,142 @@ export class ServerCracker {
         ["AccountsManager_4.2", () => this.accounts()],
         ["Pr0verFl0", () => this.authenticate("111111111111111111111111111111")],
         ["OctantVoxel", () => this.authenticate(this.baseConvert(this.target.data))],
-        ["NIL", () => this.nil()],
+        ["NIL", () => this.nil()], //TODO add support for alphanumeric, alphabetic versions
         ["BellaCuore", () => this.romans()],
-        ["OpenWebAccessPoint", () => this.webPoint()],
+        ["OpenWebAccessPoint", () => this.webPoint()], //TODO add support for finding static string in a haystack (run auths, split into n sized chunks, find chunk that is present in all responses)
         ["DeepGreen", () => this.unknownServer()],
         ["Laika4", () => this.dogs()],
-        ["110100100", () => this.unknownServer()], //bin to text
+        ["110100100", () => this.authenticate(this.asciiBin())], //bin to text
         ["BigMo%od", () => this.unknownServer()], //(password % n) % (n % 32), returns remainder in data
-        ["KingOfTheHill", () => this.unknownServer()], //(password % n) % (n % 32), returns remainder in data
-        ["OrdoXenos", () => this.unknownServer()], //cipher;key(in binary); XOR the cipher with key to get password
+        ["KingOfTheHill", () => this.unknownServer()], //binsearch but idk where to start
+        ["OrdoXenos", () => this.authenticate(this.xor())], //cipher;key(in binary); XOR the cipher with key to get password
         ["2G_cellular", () => this.unknownServer()], //message says which index is wrong, increasing ms if correct
-        ["MathML", () => this.unknownServer()] //eval math expression from data "52 * 58 / ( 83 / 49 ) + 71"
+        ["MathML", () => this.authenticate(this.math())],
+        ["PrimeTime 2", () => this.primeTime()], //The password is the largest prime factor of 449140703594, data "449140703594", gives length of the pass though (abusable)
+        ["TopPass", () => this.dictionaryAtt()], //common password
+        ["EuroZone Free", () => this.euCountries()], //one of the eurozone states, length available
     ]);
+    private commonPasses = [
+        "football",
+        "monkey",
+        "letmein",
+        "696969",
+        "shadow",
+        "master",
+        "666666",
+        "qwertyuiop",
+        "123321",
+        "mustang",
+        "1234567890",
+        "michael",
+        "654321",
+        "superman",
+        "1qaz2wsx",
+        "starwars",
+        "112233",
+        "george",
+        "computer",
+        "michelle",
+        "jessica",
+        "pepper",
+        "1111",
+        "zxcvbn",
+        "555555",
+        "11111111",
+        "131313",
+        "freedom",
+        "777777",
+        "pass",
+        "maggie",
+        "159753",
+        "aaaaaa",
+        "ginger",
+        "princess",
+        "joshua",
+        "cheese",
+        "amanda",
+        "summer",
+        "love",
+        "ashley",
+        "6969",
+        "nicole",
+        "123456789",
+        "12345",
+        "1234",
+        "111111",
+        "1234567",
+        "dragon",
+        "123123",
+        "baseball",
+        "abc123"
+    ];
+    private euDict = [
+        "Austria",
+        "Belgium",
+        "Bulgaria",
+        "Croatia",
+        "Republic of Cyprus",
+        "Czech Republic",
+        "Denmark",
+        "Estonia",
+        "Finland",
+        "France",
+        "Germany",
+        "Greece",
+        "Hungary",
+        "Ireland",
+        "Italy",
+        "Latvia",
+        "Lithuania",
+        "Luxembourg",
+        "Malta",
+        "Netherlands",
+        "Poland",
+        "Portugal",
+        "Romania",
+        "Slovakia",
+        "Slovenia",
+        "Spain",
+        "Sweden",
+    ]
+
+    constructor(n: NS, t: DarknetTarget, sig: AbortSignal) {
+        this.ns = n;
+        this.sigterm = sig;
+        this.target = t;
+    }
 
     get hostname() {
         return this.target.hostname;
     }
 
+    math() {
+        const normalized = normalise(this.target.data);
+        return eval(normalized)
+
+        function normalise(str: string) {
+            const sanitized = str.split(",")
+            const operatorMap = {
+                '➕': '+',
+                '➖': '-',
+                '➗': '/',
+                '✖️': '*',
+                '✖': '*',
+                '×': '*',
+                '÷': '/',
+                '−': '-',
+                'ҳ': '*'
+            };
+
+            const keys = Object.keys(operatorMap).sort((a, b) => b.length - a.length);
+            const pattern = new RegExp(keys.map(k => k.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')).join('|'), 'g');
+            return sanitized[0]!.replace(pattern, match => operatorMap[match]);
+        }
+    }
+
+    asciiBin() {
+        return this.target.data.split(" ").map(s => String.fromCharCode(parseInt(s, 2))).join("");
+    }
 
     async crack() {
         let handler = this.modelMap.get(this.target.type);
@@ -119,10 +232,30 @@ export class ServerCracker {
         }
     }
 
+    async binarySeekPass(low: number, high: number, isHigher: (_: any) => boolean) {
+        while (low <= high) {
+            let mid = low + Math.floor((high - low) / 2)
+            const response = await this.authenticate(mid);
+            if (response.success)
+                return response;
+            if (response.code === 503 || response.code === 351)
+                return null;
+
+            const heartbleedResp = (await this.getLogs())?.find(l => l.passwordAttempted === mid.toString())
+            if (!heartbleedResp)
+                return null;
+            if (isHigher(heartbleedResp.data))
+                low = mid + 1;
+            else
+                high = mid - 1;
+        }
+        return null;
+    }
+
     private async getLogs() {
-        let response = await this.ns.dnet.heartbleed(this.hostname, {logsToCapture: 5, peek: true}); // 5 should do to catch any irrelevant logs
+        let response = await this.ns.dnet.heartbleed(this.hostname, {logsToCapture: 10, peek: true}); // 5 should do to catch any irrelevant logs
         while (response.code == 408 && !this.sigterm.aborted) {
-            response = await this.ns.dnet.heartbleed(this.hostname, {logsToCapture: 5, peek: true})
+            response = await this.ns.dnet.heartbleed(this.hostname, {logsToCapture: 10, peek: true})
         }
         const parsedLogs: HeartbleedJsonType[] = [];
         for (const row of response.logs) {
@@ -148,6 +281,48 @@ export class ServerCracker {
         return {...response, password: password.toString()};
     }
 
+    private xor() {
+        const [p1, p2] = this.target.data.split(";");
+        const maskArr = p2!.split(" ")
+        const ciph = p1!.trim();
+        const password: string[] = []
+        for (let i = 0; i < this.target.plen; i++) {
+            const cipByte = Uint8Array.from(ciph.charCodeAt(i).toString(2).padStart(8, '0'))
+            const maskByte= Uint8Array.from(maskArr[i]!)
+            const bits = []
+            for (let i = 0; i < 8; i++) {
+                bits.push(cipByte[i] ^ maskByte[i])
+            }
+            password.push(String.fromCharCode(parseInt(bits.join(""),2)))
+        }
+        return password.join("");
+    }
+
+    private async primeTime() {
+        const max = Math.pow(10, this.target.plen) - 1;
+        const primes = this.getPrimesSieve(max);
+        const parsedData = parseInt(this.target.data);
+        for (let i = primes.length - 1; primes[i]!.toString().length === this.target.plen; i--) {
+            if (parsedData % primes[i]! === 0) {
+                const response = await this.authenticate(primes[i]!.toString())
+                if (response.success) {
+                    return response;
+                }
+            }
+        }
+        return null;
+    }
+
+    private async euCountries() {
+        const guesses = this.euDict.filter(s => s.length === this.target.plen);
+
+        for (const guess of guesses) {
+            const response = await this.authenticate(guess);
+            if (response.success)
+                return response;
+        }
+        return null;
+    }
 
     private async webPoint() {
         const response = await this.authenticate("")
@@ -229,43 +404,47 @@ export class ServerCracker {
     }
 
     private async factor() {
-        let options: number[] = [];
 
-        if (this.target.plen > 4) //due to shit implementation i cannnot fanthom running this for 8 digit passwords
-            return null
+        const max = Math.pow(10, this.target.plen) - 1;
+        const sieveLimit = Math.ceil(Math.sqrt(max))
+        const primes = this.getPrimesSieve(sieveLimit);
 
-        for (let i = 2; i.toString().length <= this.target.plen; i++) {
-            options.push(i);
+
+        let current = 1;
+        for (let i = 0; i < primes.length; i++) {
+            const prime = primes[i]!;
+            if (current * prime > max) break;
+
+            while (current * prime <= max) {
+                const guess = current * prime;
+
+                const response = await this.authenticate(guess);
+                if (response.success)
+                    return response;
+
+                if (response.code === 503 || response.code === 351) return null;
+
+                const logs = await this.getLogs();
+                const heartbleedResp = logs?.findLast(l => l.passwordAttempted === guess.toString());
+
+                if (!heartbleedResp) return null;
+
+                if (heartbleedResp.data === 'true') {
+                    current = guess;
+                } else {
+                    break;
+                }
+            }
+
         }
-        while (true) {
-            const temp = options.map((n, indx) => (
-                {act: n, index: indx, factoring: options.filter(o => o % n === 0).length})
-            ).sort((a, b) => b.factoring - a.factoring)[0];
-            if (!temp)
-                return null;
-            let guess = temp.act;
-            options.splice(temp.index, 1);
 
-            const response = await this.authenticate(guess);
-            if (response.success)
-                return response;
-            if (response.code === 503 || response.code === 351)
-                return null;
-
-            const heartbleedResp = (await this.getLogs())?.find(l => l.passwordAttempted === guess.toString())
-            if (!heartbleedResp)
-                return null; // this should not happen unless we personally remove the log
-            if (heartbleedResp.data === 'true') // since heartbleed returns true as string
-                options = options.filter(n => n % guess === 0);
-            else
-                options = options.filter(n => n % guess !== 0);
-        }
+        return null;
     }
 
     private async accounts() {
         let low = 0
         let high = parseInt(new Array(this.target.plen).fill("9").join(""))
-        return this.binarySeekPass(low, high, (s) => s === "Higher" )
+        return this.binarySeekPass(low, high, (s) => s === "Higher")
     }
 
     private async dictionaryAtt() {
@@ -357,80 +536,30 @@ export class ServerCracker {
         }
     }
 
-    async binarySeekPass(low: number, high: number, isHigher: (_: any) => boolean) {
-        while (low <= high) {
-            let mid = low + Math.floor((high - low) / 2)
-            const response = await this.authenticate(mid);
-            if (response.success)
-                return response;
-            if (response.code === 503 || response.code === 351)
-                return null;
+    private getPrimesSieve(max: number): Int32Array<ArrayBuffer> {
+        const sieve = new Uint8Array(max + 1);
+        sieve[0] = sieve[1] = 1;
+        let count = 0;
 
-            const heartbleedResp = (await this.getLogs())?.find(l => l.passwordAttempted === mid.toString())
-            if (!heartbleedResp)
-                return null;
-            if (isHigher(heartbleedResp.data))
-                low = mid + 1;
-            else
-                high = mid - 1;
+        // First pass to count size for precise allocation
+        for (let i = 2; i <= max; i++) {
+            if (sieve[i] === 0) {
+                count++;
+                for (let j = i * i; j <= max; j += i) {
+                    sieve[j] = 1;
+                }
+            }
         }
-        return null;
-    }
 
-    private commonPasses = [
-        "football",
-        "monkey",
-        "letmein",
-        "696969",
-        "shadow",
-        "master",
-        "666666",
-        "qwertyuiop",
-        "123321",
-        "mustang",
-        "1234567890",
-        "michael",
-        "654321",
-        "superman",
-        "1qaz2wsx",
-        "starwars",
-        "112233",
-        "george",
-        "computer",
-        "michelle",
-        "jessica",
-        "pepper",
-        "1111",
-        "zxcvbn",
-        "555555",
-        "11111111",
-        "131313",
-        "freedom",
-        "777777",
-        "pass",
-        "maggie",
-        "159753",
-        "aaaaaa",
-        "ginger",
-        "princess",
-        "joshua",
-        "cheese",
-        "amanda",
-        "summer",
-        "love",
-        "ashley",
-        "6969",
-        "nicole",
-        "123456789",
-        "12345",
-        "1234",
-        "111111",
-        "1234567",
-        "dragon",
-        "123123",
-        "baseball",
-        "abc123"
-    ];
+        const primes = new Int32Array(count);
+        let idx = 0;
+        for (let i = 2; i <= max; i++) {
+            if (sieve[i] === 0) {
+                primes[idx++] = i;
+            }
+        }
+        return primes;
+    }
 }
 
 export class DnetMessageFactory {
@@ -441,18 +570,6 @@ export class DnetMessageFactory {
         if (parts.length !== 2)
             return null;
         return [parts[0] as DARKNET_MESSAGE, this.parseData<T>(parts[1])]
-    }
-
-    private parseData<T>(data: any) {
-        try {
-            return JSON.parse(data) as T
-        } catch {
-            return data as T;
-        }
-    }
-
-    private composeMessage(type: DARKNET_MESSAGE, data: string) {
-        return `${type.toString()}${this.separator}${data}`
     }
 
     passwordMessage(data: PasswordMessageData) {
@@ -473,6 +590,18 @@ export class DnetMessageFactory {
 
     crackMessage(hostname: string) {
         return this.composeMessage(DARKNET_MESSAGE.CRACKING_BEGUN, hostname)
+    }
+
+    private parseData<T>(data: any) {
+        try {
+            return JSON.parse(data) as T
+        } catch {
+            return data as T;
+        }
+    }
+
+    private composeMessage(type: DARKNET_MESSAGE, data: string) {
+        return `${type.toString()}${this.separator}${data}`
     }
 
 }

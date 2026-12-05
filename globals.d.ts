@@ -13,6 +13,8 @@ declare global {
     type SpawnOptions = NSD.SpawnOptions
     type Server = NSD.Server
 
+    type React = NSD.React;
+
     type CityName= NSD.CityName
     type InfiltrationLocation = NSD.InfiltrationLocation
 

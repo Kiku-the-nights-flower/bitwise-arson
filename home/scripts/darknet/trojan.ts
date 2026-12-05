@@ -4,7 +4,7 @@ import {
     DnetMessageFactory, FILES,
     FISHMAN_PRICE,
     LIBER_SCRIPT_NAME,
-    LIBERATOR_PRICE, PHISH_SCRIPT_NAME,
+    LIBERATOR_PRICE, PHISH_SCRIPT_NAME, STASIS_SCRIPT_NAME,
     TROJAN_PRICE, TROJAN_SCRIPT_NAME,
     WORM_PRICE, WORM_SCRIPT_NAME
 } from "./darknet_lib";
@@ -36,6 +36,7 @@ export async function main(ns: NS) {
     registerListener(ns, DARKNET_VERSIONING_CHANNEL, (data) => updatePasswords(data), abortController.signal, true)
 
     while (true) {
+        CURRENT_DETAILS = ns.dnet.getServerDetails();
         availableRam = freeRam(ns, CURRENT_HOSTNAME);
         // update running cracks
         const tempCracks = []
@@ -47,12 +48,15 @@ export async function main(ns: NS) {
 
         //scan network for neighbors that aren't part of the swarm
         const neighbors = ns.dnet.probe();
+        if (determineStasis(neighbors))
+            stasis();
+
         for (const neighbor of neighbors) {
             availableRam = freeRam(ns, CURRENT_HOSTNAME);
             const details = ns.dnet.getServerDetails(neighbor);
 
             if (details.hasSession) {
-                if (!ns.isRunning(TROJAN_SCRIPT_NAME, neighbor, neighbor)) {
+                if (!ns.isRunning(TROJAN_SCRIPT_NAME, neighbor, neighbor) && !ns.isRunning(STASIS_SCRIPT_NAME, neighbor)) {
                     if (freeRam(ns, neighbor) >= (TROJAN_PRICE + LIBERATOR_PRICE))
                         spread(neighbor);
                     else if (details.blockedRam !== 0) {
@@ -124,7 +128,7 @@ export async function main(ns: NS) {
 
     function tryDodge(name: string, args?: any[] ) {
         const price = 1.6 + ns.getFunctionRamCost(name);
-        tryRunScript(price, () => {
+        return tryRunScript(price, () => {
             if (args)
                return ns.exec("/scripts/special/dodge.ts", CURRENT_HOSTNAME, undefined, name, JSON.stringify(args))
             else
@@ -136,7 +140,6 @@ export async function main(ns: NS) {
         if (!data || data === "NULL PORT DATA")
             return;
         PASSWORDS = new Map<string, string>(JSON.parse(data))
-        console.log(`Trojan at ${CURRENT_HOSTNAME} received new passwords`, PASSWORDS);
     }
 
     function invalidatePassword(host: string) {
@@ -147,6 +150,38 @@ export async function main(ns: NS) {
     function spread(host: string) {
         ns.scp(FILES, host, "home");
         ns.exec(TROJAN_SCRIPT_NAME, host, undefined, host)
-        console.log(`Trojan at ${CURRENT_HOSTNAME} is spreading to ${host}`);
+    }
+
+    function determineStasis(neigh: string[]) {
+        const serversInStasis = ns.dnet.getStasisLinkedServers().map(s => ({hostname: s, ...ns.dnet.getServerDetails(s)}));
+        const isLabNear = neigh.map(s => ({hostname: s, ...ns.dnet.getServerDetails(s)})).find(s => s.modelId === "(The Labyrinth)");
+        const stasisedDepths = serversInStasis.map(s => s.depth);
+        const currDepth = CURRENT_DETAILS.depth;
+
+        if (serversInStasis.length >= ns.dnet.getStasisLinkLimit() - 1 && !isLabNear)
+            return;
+
+        if (stasisedDepths.includes(currDepth))
+            return false;
+
+        if (serversInStasis.find(s => s.hostname === CURRENT_HOSTNAME))
+            return false;
+
+        return (currDepth >= 8 && (currDepth % 4 === 0)) || isLabNear;
+    }
+
+    function stasis() {
+        const serversInStasis = new Set(ns.dnet.getStasisLinkedServers());
+        if (serversInStasis.has(CURRENT_HOSTNAME))
+            return;
+        const runningpids = [...runningCracks.values(), ...runningFish];
+        for (const runningpid of runningpids) {
+            ns.kill(runningpid)
+        }
+
+        const res = tryDodge("spawn", [STASIS_SCRIPT_NAME, {spawnDelay: 50}, CURRENT_HOSTNAME])
+        if (res) {
+            ns.exit(); //to make room for the script
+        }
     }
 }

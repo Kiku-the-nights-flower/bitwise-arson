@@ -1,4 +1,4 @@
-import {registerListener} from "../library";
+import {getTimestamp, registerListener} from "../library";
 import {
     DARKNET_MESSAGE,
     DARKNET_REPORTING_CHANNEL,
@@ -45,20 +45,21 @@ export async function main(ns: NS) {
     }
 
     function handleReportMessage(message: any) {
-        console.log(message)
         const parsed = postman.parseMessage(message);
+        ns.print(`${getTimestamp()} - ${message}`)
         if (!parsed)
             return;
         const [type, data] = parsed;
         switch (type) {
+            // ?? "null" due to servers being named null for fuckass reasons
             case DARKNET_MESSAGE.SERVER_CRACKED:
-                passwords.set((data as PasswordMessageData).hostname, (data as PasswordMessageData).password);
-                inProgress.delete((data as PasswordMessageData).hostname)
+                passwords.set((data as PasswordMessageData).hostname ?? "null", (data as PasswordMessageData).password);
+                inProgress.delete((data as PasswordMessageData).hostname ?? "null")
                 pushPasswordUpdate();
                 pushProgressUpdate();
                 return;
             case DARKNET_MESSAGE.PASSWORD_INVALID:
-                passwords.delete((data as PasswordMessageData).hostname);
+                passwords.delete((data as PasswordMessageData).hostname ?? "null");
                 pushPasswordUpdate();
                 return;
             case DARKNET_MESSAGE.CRACKING_BEGUN:

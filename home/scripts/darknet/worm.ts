@@ -15,21 +15,12 @@ import {registerListener, requestRamChange} from '../library'
  * if it cannot be cracked, returns null
  * */
 export async function main(ns: NS) {
-    const PID = ns.pid;
     const args = ns.args;
     if (args.length < 1)
         throw RangeError("worm has not been supplied the correct arguments...")
     const target: DarknetTarget = JSON.parse(args[0]!.toString());
-    console.log(`Starting worm aganist ${target.hostname}`)
+    console.log(`Worming towards ${target.hostname}, type: ${target.type}, passlen:${target.plen}`)
     const abortControl = new AbortController();
-    ns.atExit(() => {
-        abortControl.abort("exit");
-    })
-
-    registerListener(ns, PID, () => {
-        ns.print("Killed through port write")
-        ns.exit();
-    }, abortControl.signal, false)
 
     const cracker = new ServerCracker(ns, target, abortControl.signal);
     const postman = new DnetMessageFactory();
